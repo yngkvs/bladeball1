@@ -1,0 +1,172 @@
+--// Blade Ball | Linoria (Correct Usage)
+
+-- Load Linoria
+local Library = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/violin-suzutsuki/LinoriaLib/refs/heads/main/Library.lua"
+))()
+
+local Window = Library:CreateWindow({
+    Title = "Blade Ball | Linoria",
+    Center = true,
+    AutoShow = true
+})
+
+-- Tabs
+local Tabs = {
+    Main = Window:AddTab("Main"),
+    Combat = Window:AddTab("Combat"),
+    Settings = Window:AddTab("Settings")
+}
+
+-- Groupboxes
+local MainBox   = Tabs.Main:AddLeftGroupbox("Main Features")
+local SpamBox   = Tabs.Main:AddRightGroupbox("Spam")
+local CombatBox = Tabs.Combat:AddLeftGroupbox("Combat Settings")
+
+-- Linoria tables (IMPORTANT)
+local Toggles = {}
+local Options = {}
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- Variables
+local AutoParry = false
+local AutoSpam = false
+local ManualSpam = false
+local ParryDistance = 25
+local ParryDelay = 0
+
+-- Parry Remote (async, non-blocking)
+local ParryRemote = nil
+task.spawn(function()
+    local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
+    if Remotes then
+        ParryRemote = Remotes:FindFirstChild("Parry")
+    end
+end)
+
+-- Find Ball
+local function GetBall()
+    for _, v in ipairs(workspace:GetChildren()) do
+        if v:IsA("BasePart") and v.Name:lower():find("ball") then
+            return v
+        end
+    end
+end
+
+----------------------------------------------------------------
+-- UI ELEMENTS (CORRECT LINORIA METHOD)
+----------------------------------------------------------------
+
+MainBox:AddLabel("Blade Ball loaded successfully ✅")
+
+-- Toggles
+Toggles.AutoParry = MainBox:AddToggle("BB_AutoParry", {
+    Text = "Auto Parry",
+    Default = false
+})
+
+Toggles.AutoSpam = SpamBox:AddToggle("BB_AutoSpam", {
+    Text = "Auto Spam",
+    Default = false
+})
+
+Toggles.ManualSpam = SpamBox:AddToggle("BB_ManualSpam", {
+    Text = "Manual Spam (T)",
+    Default = false
+})
+
+-- Sliders
+Options.Distance = CombatBox:AddSlider("BB_Distance", {
+    Text = "Parry Distance",
+    Min = 5,
+    Max = 60,
+    Default = 25,
+    Rounding = 0
+})
+
+Options.Delay = CombatBox:AddSlider("BB_Delay", {
+    Text = "Parry Delay (sec)",
+    Min = 0,
+    Max = 0.3,
+    Default = 0,
+    Rounding = 2
+})
+
+----------------------------------------------------------------
+-- TOGGLE / OPTION HANDLERS
+----------------------------------------------------------------
+
+Toggles.AutoParry:OnChanged(function(v)
+    AutoParry = v
+end)
+
+Toggles.AutoSpam:OnChanged(function(v)
+    AutoSpam = v
+end)
+
+Toggles.ManualSpam:OnChanged(function(v)
+    ManualSpam = v
+end)
+
+Options.Distance:OnChanged(function(v)
+    ParryDistance = v
+end)
+
+Options.Delay:OnChanged(function(v)
+    ParryDelay = v
+end)
+
+----------------------------------------------------------------
+-- LOGIC
+----------------------------------------------------------------
+
+-- Auto Parry
+RunService.Heartbeat:Connect(function()
+    if not AutoParry or not ParryRemote then return end
+
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local ball = GetBall()
+
+    if hrp and ball then
+        if (ball.Position - hrp.Position).Magnitude <= ParryDistance then
+            task.wait(ParryDelay)
+            ParryRemote:FireServer()
+        end
+    end
+end)
+
+-- Auto Spam
+task.spawn(function()
+    while task.wait(0.05) do
+        if AutoSpam and ParryRemote then
+            ParryRemote:FireServer()
+        end
+    end
+end)
+
+-- Manual Spam (T)
+UIS.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == Enum.KeyCode.T and ManualSpam and ParryRemote then
+        for _ = 1, 10 do
+            ParryRemote:FireServer()
+            task.wait(0.03)
+        end
+    end
+end)
+
+----------------------------------------------------------------
+-- SETTINGS
+----------------------------------------------------------------
+
+Library:SetWatermark("Blade Ball | Linoria")
+Library.ToggleKeybind = Enum.KeyCode.RightControl
+Library:Notify("Blade Ball script loaded", 3)
