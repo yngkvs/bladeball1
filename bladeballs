@@ -1,179 +1,195 @@
---// Modern Exploit UI Library
---// Lightweight animations, full feature set
---// Made for ScreenGui executors
+--// Custom Drawing-Inspired UI Library
+--// ScreenGui based | Original implementation
+--// Lightweight & FPS friendly
 
-local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 
 local Player = Players.LocalPlayer
 
 local Library = {}
 Library.Flags = {}
+
 Library.Theme = {
-    Background = Color3.fromRGB(20,20,20),
-    Accent = Color3.fromRGB(120,90,255),
-    Text = Color3.fromRGB(235,235,235),
-    SubText = Color3.fromRGB(170,170,170),
-    Outline = Color3.fromRGB(35,35,35)
+    Background = Color3.fromRGB(15, 15, 15),
+    Panel = Color3.fromRGB(20, 20, 20),
+    Accent = Color3.fromRGB(170, 120, 255),
+    Text = Color3.fromRGB(230, 230, 230),
+    Muted = Color3.fromRGB(150, 150, 150),
+    Outline = Color3.fromRGB(30, 30, 30)
 }
 
---// Tween helper
-local function tween(obj, time, props)
-    TweenService:Create(obj, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
+local function tween(obj, t, props)
+    TweenService:Create(
+        obj,
+        TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+        props
+    ):Play()
 end
 
---// Create ScreenGui
+-- ScreenGui
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "CustomUILib"
-ScreenGui.ResetOnSpawn = false
+ScreenGui.Name = "DrawingInspiredUI"
+ScreenGui.IgnoreGuiInset = true
 ScreenGui.Parent = game.CoreGui
 
---// Main Window
+-- Window
 function Library:CreateWindow(title)
     local Window = {}
 
     local Main = Instance.new("Frame")
-    Main.Size = UDim2.fromScale(0,0)
-    Main.Position = UDim2.fromScale(0.5,0.5)
-    Main.AnchorPoint = Vector2.new(0.5,0.5)
+    Main.Size = UDim2.fromOffset(560, 380)
+    Main.Position = UDim2.fromScale(0.5, 0.5)
+    Main.AnchorPoint = Vector2.new(0.5, 0.5)
     Main.BackgroundColor3 = Library.Theme.Background
     Main.BorderColor3 = Library.Theme.Outline
     Main.Parent = ScreenGui
 
-    local Corner = Instance.new("UICorner", Main)
-    Corner.CornerRadius = UDim.new(0,10)
+    Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 6)
 
-    tween(Main, 0.35, {Size = UDim2.fromOffset(620,420)})
+    -- Top bar
+    local Top = Instance.new("Frame", Main)
+    Top.Size = UDim2.new(1, 0, 0, 36)
+    Top.BackgroundColor3 = Library.Theme.Panel
+    Top.BorderSizePixel = 0
 
-    -- Title
-    local Title = Instance.new("TextLabel")
-    Title.Size = UDim2.new(1,0,0,40)
+    local Title = Instance.new("TextLabel", Top)
+    Title.Size = UDim2.new(1, -10, 1, 0)
+    Title.Position = UDim2.fromOffset(10, 0)
     Title.BackgroundTransparency = 1
     Title.Text = title
+    Title.Font = Enum.Font.GothamMedium
+    Title.TextSize = 14
+    Title.TextXAlignment = Left
     Title.TextColor3 = Library.Theme.Text
-    Title.Font = Enum.Font.GothamBold
-    Title.TextSize = 16
-    Title.Parent = Main
 
     -- Tabs
     local Tabs = Instance.new("Frame", Main)
-    Tabs.Position = UDim2.fromOffset(10,50)
-    Tabs.Size = UDim2.fromOffset(140,360)
+    Tabs.Position = UDim2.fromOffset(10, 46)
+    Tabs.Size = UDim2.fromOffset(130, 324)
     Tabs.BackgroundTransparency = 1
 
     local TabLayout = Instance.new("UIListLayout", Tabs)
-    TabLayout.Padding = UDim.new(0,6)
+    TabLayout.Padding = UDim.new(0, 6)
 
     -- Pages
     local Pages = Instance.new("Frame", Main)
-    Pages.Position = UDim2.fromOffset(160,50)
-    Pages.Size = UDim2.fromOffset(450,360)
+    Pages.Position = UDim2.fromOffset(150, 46)
+    Pages.Size = UDim2.fromOffset(400, 324)
     Pages.BackgroundTransparency = 1
 
     function Window:CreateTab(name)
         local Tab = {}
+
         local Button = Instance.new("TextButton", Tabs)
-        Button.Size = UDim2.fromOffset(140,36)
+        Button.Size = UDim2.fromOffset(130, 32)
         Button.Text = name
-        Button.BackgroundColor3 = Library.Theme.Outline
-        Button.TextColor3 = Library.Theme.SubText
         Button.Font = Enum.Font.Gotham
-        Button.TextSize = 14
+        Button.TextSize = 13
+        Button.TextColor3 = Library.Theme.Muted
+        Button.BackgroundColor3 = Library.Theme.Panel
+        Button.BorderColor3 = Library.Theme.Outline
         Button.AutoButtonColor = false
 
-        Instance.new("UICorner", Button).CornerRadius = UDim.new(0,6)
+        Instance.new("UICorner", Button).CornerRadius = UDim.new(0, 4)
 
         local Page = Instance.new("ScrollingFrame", Pages)
-        Page.Size = UDim2.fromScale(1,1)
-        Page.CanvasSize = UDim2.new(0,0,0,0)
+        Page.Size = UDim2.fromScale(1, 1)
+        Page.CanvasSize = UDim2.new(0, 0, 0, 0)
         Page.ScrollBarImageTransparency = 1
         Page.Visible = false
 
         local Layout = Instance.new("UIListLayout", Page)
-        Layout.Padding = UDim.new(0,10)
+        Layout.Padding = UDim.new(0, 8)
 
         Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-            Page.CanvasSize = UDim2.new(0,0,0,Layout.AbsoluteContentSize.Y + 10)
+            Page.CanvasSize = UDim2.new(0, 0, 0, Layout.AbsoluteContentSize.Y + 8)
         end)
 
         Button.MouseButton1Click:Connect(function()
-            for _,p in pairs(Pages:GetChildren()) do
-                if p:IsA("ScrollingFrame") then p.Visible = false end
-            end
-            Page.Visible = true
-
-            for _,b in pairs(Tabs:GetChildren()) do
-                if b:IsA("TextButton") then
-                    tween(b,0.15,{BackgroundColor3 = Library.Theme.Outline})
+            for _, p in ipairs(Pages:GetChildren()) do
+                if p:IsA("ScrollingFrame") then
+                    p.Visible = false
                 end
             end
-            tween(Button,0.15,{BackgroundColor3 = Library.Theme.Accent})
+            Page.Visible = true
+
+            for _, b in ipairs(Tabs:GetChildren()) do
+                if b:IsA("TextButton") then
+                    tween(b, 0.12, {TextColor3 = Library.Theme.Muted})
+                end
+            end
+
+            tween(Button, 0.12, {TextColor3 = Library.Theme.Text})
         end)
 
-        -- Auto select first tab
+        -- Auto-open first tab
         if #Pages:GetChildren() == 1 then
             Page.Visible = true
-            tween(Button,0.15,{BackgroundColor3 = Library.Theme.Accent})
+            Button.TextColor3 = Library.Theme.Text
         end
 
-        function Tab:CreateSection(text)
-            local Section = Instance.new("TextLabel", Page)
-            Section.Size = UDim2.new(1,-10,0,30)
-            Section.Text = text
-            Section.TextXAlignment = Left
-            Section.BackgroundTransparency = 1
-            Section.TextColor3 = Library.Theme.Text
-            Section.Font = Enum.Font.GothamBold
-            Section.TextSize = 14
+        function Tab:Section(text)
+            local Label = Instance.new("TextLabel", Page)
+            Label.Size = UDim2.new(1, -6, 0, 26)
+            Label.BackgroundTransparency = 1
+            Label.Text = text
+            Label.TextXAlignment = Left
+            Label.Font = Enum.Font.GothamBold
+            Label.TextSize = 13
+            Label.TextColor3 = Library.Theme.Text
         end
 
-        function Tab:CreateToggle(name, flag, callback)
+        function Tab:Toggle(name, flag, callback)
             Library.Flags[flag] = false
 
             local Toggle = Instance.new("TextButton", Page)
-            Toggle.Size = UDim2.new(1,-10,0,40)
+            Toggle.Size = UDim2.new(1, -6, 0, 34)
             Toggle.Text = ""
-            Toggle.BackgroundColor3 = Library.Theme.Outline
+            Toggle.BackgroundColor3 = Library.Theme.Panel
+            Toggle.BorderColor3 = Library.Theme.Outline
             Toggle.AutoButtonColor = false
-            Instance.new("UICorner", Toggle).CornerRadius = UDim.new(0,6)
 
-            local Label = Instance.new("TextLabel", Toggle)
-            Label.Text = name
-            Label.TextXAlignment = Left
-            Label.Position = UDim2.fromOffset(10,0)
-            Label.Size = UDim2.new(1,-60,1,0)
-            Label.BackgroundTransparency = 1
-            Label.TextColor3 = Library.Theme.Text
-            Label.Font = Enum.Font.Gotham
-            Label.TextSize = 14
+            Instance.new("UICorner", Toggle).CornerRadius = UDim.new(0, 4)
 
-            local Indicator = Instance.new("Frame", Toggle)
-            Indicator.Size = UDim2.fromOffset(18,18)
-            Indicator.Position = UDim2.new(1,-28,0.5,-9)
-            Indicator.BackgroundColor3 = Library.Theme.Background
-            Instance.new("UICorner", Indicator).CornerRadius = UDim.new(1,0)
+            local Text = Instance.new("TextLabel", Toggle)
+            Text.Size = UDim2.new(1, -40, 1, 0)
+            Text.Position = UDim2.fromOffset(10, 0)
+            Text.BackgroundTransparency = 1
+            Text.Text = name
+            Text.TextXAlignment = Left
+            Text.Font = Enum.Font.Gotham
+            Text.TextSize = 13
+            Text.TextColor3 = Library.Theme.Text
+
+            local Dot = Instance.new("Frame", Toggle)
+            Dot.Size = UDim2.fromOffset(12, 12)
+            Dot.Position = UDim2.new(1, -22, 0.5, -6)
+            Dot.BackgroundColor3 = Library.Theme.Outline
+            Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
 
             Toggle.MouseButton1Click:Connect(function()
                 Library.Flags[flag] = not Library.Flags[flag]
-                tween(Indicator,0.15,{
-                    BackgroundColor3 = Library.Flags[flag] and Library.Theme.Accent or Library.Theme.Background
+                tween(Dot, 0.12, {
+                    BackgroundColor3 = Library.Flags[flag] and Library.Theme.Accent or Library.Theme.Outline
                 })
                 callback(Library.Flags[flag])
             end)
         end
 
-        function Tab:CreateButton(name, callback)
+        function Tab:Button(name, callback)
             local Btn = Instance.new("TextButton", Page)
-            Btn.Size = UDim2.new(1,-10,0,38)
+            Btn.Size = UDim2.new(1, -6, 0, 34)
             Btn.Text = name
-            Btn.BackgroundColor3 = Library.Theme.Outline
-            Btn.TextColor3 = Library.Theme.Text
             Btn.Font = Enum.Font.Gotham
-            Btn.TextSize = 14
+            Btn.TextSize = 13
+            Btn.TextColor3 = Library.Theme.Text
+            Btn.BackgroundColor3 = Library.Theme.Panel
+            Btn.BorderColor3 = Library.Theme.Outline
             Btn.AutoButtonColor = false
-            Instance.new("UICorner", Btn).CornerRadius = UDim.new(0,6)
+
+            Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 4)
 
             Btn.MouseButton1Click:Connect(callback)
         end
